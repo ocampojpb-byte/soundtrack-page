@@ -764,8 +764,17 @@ function readForm(){
   document.querySelectorAll('#fMsgs textarea').forEach(function(ta){ messages[+ta.dataset.i]=ta.value; });
   return sanitize({name:$('fName').value,title:$('fTitle').value,subtitle:$('fSub').value,note:$('fNote').value,link:link,messages:messages});
 }
+function artDataUrl(){
+  return fetch('floral-background.jpg').then(function(r){if(!r.ok) throw new Error('art');return r.blob()}).then(function(b){
+    return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(fr.result)};fr.onerror=rej;fr.readAsDataURL(b)});
+  }).catch(function(){return null});
+}
 function downloadHtml(){
+  artDataUrl().then(buildDownload);
+}
+function buildDownload(art){
   var clone=document.documentElement.cloneNode(true);
+  if(art) clone.querySelectorAll('style').forEach(function(st){st.textContent=st.textContent.split('url(floral-background.jpg)').join('url('+art+')')});
   clone.querySelector('#baked-config').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
   clone.setAttribute('data-mode','recipient'); clone.removeAttribute('style');
   clone.querySelector('body').removeAttribute('class');
