@@ -153,6 +153,7 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
 .dlg .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
 .sharebox{background:#fff;border:1px solid #d9d0c2;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--muted);max-height:96px;overflow:auto;margin-bottom:12px}
 .linkbtn{background:none;border:0;color:var(--soft);font-size:12.5px;text-decoration:underline;padding:6px 2px}
+.audio-hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;box-shadow:0 10px 30px rgba(40,25,10,.3)}
 .toast{position:fixed;left:50%;bottom:calc(var(--player-h) + 24px);transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
@@ -238,13 +239,14 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
     <h2 class="label">The tracklist · 12 + 1 bonus</h2>
     <div style="height:14px"></div>
     <ol class="tracklist" id="tracks"></ol>
-    <p class="fineprint">The player below plays a short, generated acoustic sketch for each song — a 30-second preview of the mood, not the recording. Hear the real tracks in the Spotify player above.</p>
+    <p class="fineprint">The player below plays a short, generated acoustic sketch for each song — a 30-second preview of the mood, not the recording. Hear the real tracks in the Spotify player above.<span id="iosNote" hidden> On iPhone, turn off Silent mode (the ringer switch) to hear the previews.</span></p>
   </div>
 
   <p class="foot" id="foot">Made with care, for Olivia.</p>
 </main>
 
 <footer class="player" id="player" aria-label="Preview player">
+  <div class="audio-hint" id="audioHint" role="alert" hidden></div>
   <div class="player-in">
     <div class="badge"><span id="pBadge">01</span></div>
     <div class="info">
@@ -263,7 +265,7 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
       <input class="seek" id="seek" type="range" min="0" max="30" step="0.1" value="0" aria-label="Seek">
       <span class="time end">0:30</span>
       <div class="vol"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 5h3l4-3v10L4 9H1z"/><path d="M10 4.5a3.5 3.5 0 010 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume"></div>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></div>
     </div>
   </div>
 </footer>
@@ -336,6 +338,7 @@ var DURATION = 30;
 
 /* ---------- helpers ---------- */
 function $(id){return document.getElementById(id)}
+var IS_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function pad2(n){return (n<10?'0':'')+n}
 function fmt(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+pad2(s%60)}
 function ls(k,v){try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){return null}}
@@ -459,17 +462,21 @@ function buildEvents(m,seed){
   return ev.filter(function(e){return e.t<DURATION});
 }
 var Engine=(function(){
-  var ctx=null, vol=null, comp=null, run=null, eventsCache={};
-  var pos=0, startedAt=0, playing=false, volume=0.8;
+  var ctx=null, vol=null, makeup=null, comp=null, run=null, eventsCache={};
+  var MAKEUP=3.2;
+  var pos=0, startedAt=0, playing=false, volume=0.9;
   function ensure(){
     if(!ctx){
       var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
-      ctx=new AC(); vol=ctx.createGain(); vol.gain.value=volume*volume;
-      comp=ctx.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=3;
-      vol.connect(comp); comp.connect(ctx.destination);
+      ctx=new AC(); vol=ctx.createGain(); vol.gain.value=volCurve(volume);
+      makeup=ctx.createGain(); makeup.gain.value=MAKEUP;
+      comp=ctx.createDynamicsCompressor(); comp.threshold.value=-16; comp.knee.value=10; comp.ratio.value=6; comp.attack.value=.004; comp.release.value=.25;
+      vol.connect(makeup); makeup.connect(comp); comp.connect(ctx.destination);
+      ctx.onstatechange=function(){ if(Engine.onState) Engine.onState(ctx.state); };
     }
     return true;
   }
+  function volCurve(v){ return Math.pow(v,1.5); }
   function voicePluck(out,t,e){
     var f=e.f, dur=e.dur, g=ctx.createGain(), lp=ctx.createBiquadFilter();
     lp.type='lowpass'; lp.Q.value=.4;
@@ -524,13 +531,29 @@ var Engine=(function(){
     if(run){ try{var m=run.master; m.gain.cancelScheduledValues(ctx.currentTime); m.gain.setValueAtTime(m.gain.value,ctx.currentTime); m.gain.linearRampToValueAtTime(.0001,ctx.currentTime+.05); var r=run; setTimeout(function(){try{r.master.disconnect()}catch(e){}},90);}catch(e){} run=null; }
   }
   return {
-    play:function(idx,from){ if(!ensure()) return false; if(ctx.state==='suspended') ctx.resume(); start(idx,from||0); return true; },
+    // Must be called synchronously from a user gesture: it creates and resumes the context there.
+    // Resolves true once the context is running and the track is scheduled, false if audio is blocked.
+    play:function(idx,from,valid){
+      if(!ensure()) return Promise.resolve('unsupported');
+      var go=function(){ if(valid&&!valid()) return true; start(idx,from||0); return true; };
+      if(ctx.state==='running') return Promise.resolve(go());
+      var rp; try{ rp=ctx.resume(); }catch(e){ rp=Promise.resolve(); }
+      return Promise.race([Promise.resolve(rp).catch(function(){}), new Promise(function(r){setTimeout(r,1500)})])
+        .then(function(){ return ctx.state==='running' ? go() : false; });
+    },
+    unlock:function(){
+      if(!ensure()) return;
+      if(ctx.state!=='running'){ try{ctx.resume()}catch(e){} }
+      try{ var b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){}
+    },
+    state:function(){ return ctx?ctx.state:'none'; },
+    onState:null,
     pause:function(){ if(!playing) return; pos=this.position(); playing=false; stopNodes(); },
     stop:function(){ playing=false; pos=0; if(ctx) stopNodes(); },
     position:function(){ if(!playing) return pos; return Math.min(DURATION,pos+Math.max(0,ctx.currentTime-startedAt)); },
     isPlaying:function(){return playing},
     setPos:function(p){pos=p},
-    setVolume:function(v){ volume=v; if(vol) vol.gain.setTargetAtTime(v*v,ctx.currentTime,.02); }
+    setVolume:function(v){ volume=v; if(vol) vol.gain.setTargetAtTime(volCurve(v),ctx.currentTime,.02); }
   };
 })();
 
@@ -562,10 +585,44 @@ function tick(){
   }
   if(status==='playing') raf=requestAnimationFrame(tick);
 }
-function startCurrent(from){
-  if(!Engine.play(current,from)){ toast('Audio is not supported in this browser'); return; }
-  status='playing'; updateTrackUI(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); mediaMeta();
+var playToken=0;
+function silentAudioOn(){
+  if(!IS_IOS) return;
+  try{
+    if('audioSession' in navigator) navigator.audioSession.type='playback';
+    if(!silentEl){
+      var n=4000,buf=new ArrayBuffer(44+n),v=new DataView(buf);
+      function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+      w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+      for(var i=0;i<n;i++) v.setUint8(44+i,128);
+      silentEl=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'}))); silentEl.loop=true; silentEl.setAttribute('playsinline','');
+    }
+    var pr=silentEl.play(); if(pr&&pr.catch) pr.catch(function(){});
+  }catch(e){}
 }
+function silentAudioOff(){ try{ if(silentEl) silentEl.pause() }catch(e){} }
+var silentEl=null;
+function showAudioHint(msg){ var h=$('audioHint'); h.textContent=msg; h.hidden=false; }
+function hideAudioHint(){ $('audioHint').hidden=true; }
+var BLOCKED_MSG=IS_IOS?'No sound? Tap Play again, and make sure your iPhone is not on Silent mode (flip the ringer switch) and the volume is up.':'Your browser blocked the sound. Tap Play again, and check that the tab is not muted and the volume is up.';
+function startCurrent(from){
+  var token=++playToken;
+  silentAudioOn();
+  Engine.play(current,from,function(){return token===playToken}).then(function(r){
+    if(token!==playToken) return;
+    if(r==='unsupported'){ toast('Audio is not supported in this browser'); status='idle'; updateTrackUI(); return; }
+    if(r===false){ status='idle'; silentAudioOff(); updateTrackUI(); showAudioHint(BLOCKED_MSG); return; }
+    hideAudioHint(); status='playing'; updateTrackUI(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); mediaMeta();
+  });
+}
+Engine.onState=function(st){
+  if(st!=='running' && status==='playing'){
+    playToken++; Engine.pause(); status='paused'; cancelAnimationFrame(raf); updateTrackUI();
+    showAudioHint('Sound was interrupted. Tap Play to continue.');
+  }
+};
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && status==='paused' && Engine.state()==='interrupted') Engine.unlock(); });
+['touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function f(){ Engine.unlock(); document.removeEventListener(ev,f,true) },true); });
 function selectAndPlay(i){
   if(i===current && status==='playing'){ doPause(); return; }
   if(i===current && status==='paused'){ doPlay(); return; }
@@ -576,12 +633,12 @@ function doPlay(){
   var from=status==='paused'?Engine.position():0; if(from>=DURATION-.1) from=0;
   startCurrent(from);
 }
-function doPause(){ if(status!=='playing') return; Engine.pause(); status='paused'; cancelAnimationFrame(raf); updateTrackUI(); }
-function doStop(){ Engine.stop(); status='idle'; cancelAnimationFrame(raf); $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00'; updateTrackUI(); }
+function doPause(){ if(status!=='playing') return; playToken++; Engine.pause(); silentAudioOff(); status='paused'; cancelAnimationFrame(raf); updateTrackUI(); }
+function doStop(){ playToken++; Engine.stop(); silentAudioOff(); hideAudioHint(); status='idle'; cancelAnimationFrame(raf); $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00'; updateTrackUI(); }
 function go(delta){
   var wasPlaying=status==='playing';
   current=(current+delta+TRACKS.length)%TRACKS.length;
-  Engine.stop(); status='idle'; $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00';
+  playToken++; Engine.stop(); status='idle'; $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00';
   if(wasPlaying) startCurrent(0); else { updateTrackUI(); mediaMeta(); }
 }
 var seeking=false;
@@ -594,7 +651,7 @@ $('vol').addEventListener('input',function(){var v=+this.value;setBar(this,v,1);
 $('bPlay').addEventListener('click',doPlay);
 $('bPause').addEventListener('click',doPause);
 $('bStop').addEventListener('click',doStop);
-$('bPrev').addEventListener('click',function(){ if(Engine.position()>3 && status!=='idle'){ var p=status==='playing'; Engine.stop(); status='idle'; if(p) startCurrent(0); else doStop(); } else go(-1) });
+$('bPrev').addEventListener('click',function(){ if(Engine.position()>3 && status!=='idle'){ var p=status==='playing'; playToken++; Engine.stop(); status='idle'; if(p) startCurrent(0); else doStop(); } else go(-1) });
 $('bNext').addEventListener('click',function(){go(1)});
 document.addEventListener('keydown',function(e){
   if(e.target.closest&&e.target.closest('input,textarea,dialog')) return;
@@ -663,7 +720,6 @@ if(mode==='sender'){
 /* ---------- install (PWA) ---------- */
 var deferredPrompt=null;
 var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 var SHARE_SVG='<svg class="share-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10V1.8M5.2 4.4L8 1.6l2.8 2.8M4 6.5H3.2A1.2 1.2 0 002 7.7v6a1.2 1.2 0 001.2 1.2h9.6a1.2 1.2 0 001.2-1.2v-6a1.2 1.2 0 00-1.2-1.2H12"/></svg>';
 function showInstall(kind){
   if(standalone||ls('sbc.installDismissed')==='1'||location.protocol==='file:') return;
@@ -679,16 +735,17 @@ $('btnInstall').addEventListener('click',function(){
   deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){deferredPrompt=null;$('install').hidden=true});
 });
 $('btnInstallX').addEventListener('click',function(){$('install').hidden=true;ls('sbc.installDismissed','1')});
-if(isIOS&&!standalone&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios/i.test(navigator.userAgent)) showInstall('ios');
-else if(isIOS&&!standalone) { $('install').hidden=false; $('installTxt').innerHTML='<b>Add to your Home Screen</b>Open this page in Safari, tap '+SHARE_SVG+' <em>Share</em>, then <em>Add to Home Screen</em>.'; $('btnInstall').hidden=true; if(ls('sbc.installDismissed')==='1'||location.protocol==='file:') $('install').hidden=true; }
+if(IS_IOS&&!standalone&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios/i.test(navigator.userAgent)) showInstall('ios');
+else if(IS_IOS&&!standalone) { $('install').hidden=false; $('installTxt').innerHTML='<b>Add to your Home Screen</b>Open this page in Safari, tap '+SHARE_SVG+' <em>Share</em>, then <em>Add to Home Screen</em>.'; $('btnInstall').hidden=true; if(ls('sbc.installDismissed')==='1'||location.protocol==='file:') $('install').hidden=true; }
 
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !baked){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 }
 
 /* ---------- init ---------- */
+if(IS_IOS) $('iosNote').hidden=false;
 renderTracks(); applyConfig(); syncOnline(); updateTrackUI();
-setBar($('seek'),0,DURATION); setBar($('vol'),0.8,1);
+setBar($('seek'),0,DURATION); setBar($('vol'),0.9,1);
 })();
 </script>
 </body>
