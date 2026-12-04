@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{
-  --bg:#2b0710; --sheet:rgba(36,7,14,.86); --card:#3b0e19; --ink:#f8ece6; --muted:#e1c9c3; --soft:#cdb0aa;
+  --bg:#2b0710; --sheet:rgba(34,6,13,.78); --card:#3b0e19; --ink:#f8ece6; --muted:#e1c9c3; --soft:#cdb0aa;
   --line:rgba(255,205,195,.2); --accent:#c42a36; --accent-d:#a82230; --accent-t:#ff9d92; --leaf:#7fbf74; --chip:#4a1421;
   --field:#2a0911; --field-line:rgba(255,205,195,.34); --panel:rgba(30,5,11,.96); --toast:#5a1222;
   --player-h:96px;
@@ -48,8 +48,10 @@ svg{display:block}
 .bg-noise{position:absolute;inset:0;opacity:.14;mix-blend-mode:soft-light;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .75 0 0 0 0 .7 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
 .bg-layer{position:absolute;left:0;top:0;width:100%;will-change:transform}
+.bg-art{background:url(floral-background.jpg) 0 0/var(--art-w,600px) auto repeat}
+.bg-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,4,9,.58),rgba(30,5,11,.40) 40%,rgba(24,4,9,.62)),radial-gradient(ellipse 75% 65% at 50% 45%,rgba(30,5,11,.35),rgba(15,2,6,.12))}
 .bg-far{opacity:.38}
-.bg-near{opacity:.96}
+.bg-near{opacity:.92}
 .bg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(25,4,9,.35),rgba(25,4,9,0) 22%,rgba(25,4,9,0) 70%,rgba(25,4,9,.45))}
 
 /* top bar */
@@ -182,7 +184,7 @@ dialog::backdrop{background:rgba(10,1,4,.65)}
 [data-mode=recipient] .sender-only{display:none!important}
 
 @media (max-width:720px){
-  .sheet{padding:26px 22px 32px;border-left:0;border-right:0;background:rgba(36,7,14,.6)}
+  .sheet{padding:26px 22px 32px;border-left:0;border-right:0;background:rgba(34,6,13,.6)}
   h1,.subtitle,.label,.eyebrow,.edition,.fineprint,.foot{text-shadow:0 1px 8px rgba(18,2,6,.85)}
   [data-mode=recipient] .sheet{padding-top:calc(26px + env(safe-area-inset-top))}
   .head{padding-bottom:22px}
@@ -220,6 +222,8 @@ dialog::backdrop{background:rgba(10,1,4,.65)}
 <script id="baked-config" type="application/json">null</script>
 <div class="bg" id="bg" aria-hidden="true">
   <svg id="bgDefs" width="0" height="0" style="position:absolute" focusable="false"></svg>
+  <div class="bg-layer bg-art" id="bgArt"></div>
+  <div class="bg-veil"></div>
   <div class="bg-noise"></div>
   <div class="bg-layer bg-far" id="bgFar"></div>
   <div class="bg-layer bg-near" id="bgNear"></div>
@@ -765,7 +769,7 @@ function downloadHtml(){
   clone.querySelector('#baked-config').textContent=JSON.stringify(state).replace(/</g,'\\u003c');
   clone.setAttribute('data-mode','recipient'); clone.removeAttribute('style');
   clone.querySelector('body').removeAttribute('class');
-  ['#tracks','#bgDefs','#bgFar','#bgNear'].forEach(function(s){var e=clone.querySelector(s);if(e){e.innerHTML='';e.removeAttribute('style')}});
+  ['#tracks','#bgDefs','#bgFar','#bgNear','#bgArt'].forEach(function(s){var e=clone.querySelector(s);if(e){e.innerHTML='';e.removeAttribute('style')}});
   var ck=clone.querySelector('#clip'); if(ck) ck.remove();
   ['#topbar','#dlg'].forEach(function(s){var e=clone.querySelector(s);if(e)e.remove()});
   var inst=clone.querySelector('#install'); if(inst) inst.setAttribute('hidden','');
@@ -841,9 +845,9 @@ paintClock(0); setBar($('vol'),0.9,1);
 var NS='http://www.w3.org/2000/svg';
 var root=document.getElementById('bg');
 if(!root) return;
-var near=document.getElementById('bgNear'), far=document.getElementById('bgFar');
+var near=document.getElementById('bgNear'), far=document.getElementById('bgFar'), art=document.getElementById('bgArt');
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)');
-var RATE={far:0.12,near:0.32};
+var RATE={art:0.18,far:0.12,near:0.32};
 
 var DEFS='<defs>'+
 '<radialGradient id="gPetal" cx=".5" cy=".78" r=".85"><stop offset="0" stop-color="#f2616a"/><stop offset=".5" stop-color="#c81f31"/><stop offset="1" stop-color="#6e0816"/></radialGradient>'+
@@ -969,7 +973,7 @@ function rate(k){ return (reduce&&reduce.matches)?0:RATE[k]; }
 function sizeLayers(){
   var vh=window.innerHeight||document.documentElement.clientHeight;
   var maxScroll=Math.max(0,document.documentElement.scrollHeight-vh);
-  [[near,'near'],[far,'far']].forEach(function(p){
+  [[near,'near'],[far,'far'],[art,'art']].forEach(function(p){
     var r=rate(p[1]);
     p[0].style.height=Math.ceil(vh+maxScroll*r+160)+'px';
     p[0].dataset.rate=String(r);
@@ -980,6 +984,7 @@ function build(){
   curW=W;
   var t=tileSvg(W,'near'), f=tileSvg(W,'far');
   near.innerHTML=t.svg; far.innerHTML=f.svg;
+  art.style.setProperty('--art-w',(W/Math.ceil(W/640)).toFixed(1)+'px');
   sizeLayers(); apply();
 }
 function apply(){
@@ -987,6 +992,7 @@ function apply(){
   y=window.pageYOffset||document.documentElement.scrollTop||0;
   near.style.transform='translate3d(0,'+(-y*rate('near')).toFixed(1)+'px,0)';
   far.style.transform='translate3d(0,'+(-y*rate('far')).toFixed(1)+'px,0)';
+  art.style.transform='translate3d(0,'+(-y*rate('art')).toFixed(1)+'px,0)';
 }
 function onScroll(){ if(!queued){ queued=true; requestAnimationFrame(apply); } }
 var rt=0;

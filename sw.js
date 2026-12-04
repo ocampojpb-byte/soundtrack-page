@@ -1,10 +1,11 @@
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL_CACHE = 'sbc-shell-' + VERSION;
 const FONT_CACHE = 'sbc-fonts-' + VERSION;
 const SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
+  'floral-background.jpg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
