@@ -1,4 +1,4 @@
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = 'sbc-shell-' + VERSION;
 const FONT_CACHE = 'sbc-fonts-' + VERSION;
 const SHELL = [
