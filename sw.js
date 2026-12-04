@@ -1,4 +1,4 @@
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = 'sbc-shell-' + VERSION;
 const FONT_CACHE = 'sbc-fonts-' + VERSION;
 const SHELL = [
@@ -56,7 +56,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Web fonts: cache so typography survives offline. Everything else (Spotify embed) goes to the network.
+  // Fonts can be cached. Spotify preview MP3s and the embed stay on the network:
+  // those responses are cross-origin and range-based, and caching them breaks playback.
+  if (url.hostname === 'p.scdn.co' || url.hostname === 'open.spotify.com') return;
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(
       caches.open(FONT_CACHE).then((cache) =>

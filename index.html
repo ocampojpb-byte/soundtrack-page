@@ -247,14 +247,14 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
   </div>
   <div class="embed" id="embed">
     <iframe id="spotifyFrame" title="Spotify playlist" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-    <div class="embed-off"><div><b>You’re offline</b>The Spotify player needs a connection. The warm previews below still play.</div></div>
+    <div class="embed-off"><div><b>You’re offline</b>The Spotify player and the song previews need a connection.</div></div>
   </div>
 
   <div class="tracks-wrap">
     <h2 class="label">The tracklist · 12 + 1 bonus</h2>
     <div style="height:14px"></div>
     <ol class="tracklist" id="tracks"></ol>
-    <p class="fineprint">The player below plays a short, generated acoustic sketch for each song — a 30-second preview of the mood, not the recording. Hear the real tracks in the Spotify player above.<span id="iosNote" hidden> On iPhone, turn off Silent mode (the ringer switch) to hear the previews.</span></p>
+    <p class="fineprint">The player below plays Spotify’s short preview of each song. Hear the full tracks in the Spotify player above.<span id="iosNote" hidden> On iPhone, turn off Silent mode (the ringer switch) to hear the previews.</span></p>
   </div>
 
   <p class="foot" id="foot">Made with care, for Olivia.</p>
@@ -269,7 +269,7 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
   <div class="player-in">
     <div class="badge"><span id="pBadge">01</span></div>
     <div class="info">
-      <div class="row"><div class="title" id="pTitle">golden hour</div><span class="chip">Warm acoustic preview</span></div>
+      <div class="row"><div class="title" id="pTitle">golden hour</div><span class="chip">Spotify preview</span></div>
       <div class="sub" id="pSub">JVKE · Press Play to listen</div>
     </div>
     <div class="ctrl">
@@ -282,7 +282,7 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
     <div class="bar">
       <span class="time" id="tNow">0:00</span>
       <input class="seek" id="seek" type="range" min="0" max="30" step="0.1" value="0" aria-label="Seek">
-      <span class="time end">0:30</span>
+      <span class="time end" id="tEnd">0:30</span>
       <div class="vol"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 5h3l4-3v10L4 9H1z"/><path d="M10 4.5a3.5 3.5 0 010 5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
         <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume"></div>
     </div>
@@ -354,23 +354,22 @@ var DEFAULT_CONFIG = {
 };
 var FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#f1ebe0"/><circle cx="32" cy="32" r="27" fill="#2a2723"/><circle cx="32" cy="32" r="9" fill="#b8693f"/><circle cx="32" cy="32" r="2" fill="#f1ebe0"/></svg>';
 
-// 12 + 1 bonus, picked from the 17-song playlist. music = generative preview recipe.
+// 12 + 1 bonus, picked from the 17-song playlist. src = Spotify preview MP3.
 var TRACKS = [
-  {t:'golden hour', a:'JVKE', m:{root:60,mode:'maj',bpm:94,prog:[0,4,5,3],pat:0}},
-  {t:'Look After You', a:'The Fray', m:{root:62,mode:'maj',bpm:80,prog:[0,5,3,4],pat:1}},
-  {t:'Best Part', a:'Daniel Caesar, H.E.R.', m:{root:63,mode:'maj',bpm:72,prog:[1,4,0,5],pat:2}},
-  {t:'Beyond', a:'Leon Bridges', m:{root:65,mode:'maj',bpm:66,prog:[0,3,0,4],pat:3}},
-  {t:'Coastline', a:'Hollow Coves', m:{root:67,mode:'maj',bpm:100,prog:[0,4,5,3],pat:0}},
-  {t:'From Eden', a:'Hozier', m:{root:57,mode:'min',bpm:82,prog:[0,5,2,6],pat:2}},
-  {t:'Sweet Disposition', a:'The Temper Trap', m:{root:64,mode:'maj',bpm:92,prog:[0,3,4,3],pat:1}},
-  {t:'Landslide', a:'Fleetwood Mac', m:{root:60,mode:'maj',bpm:70,prog:[0,4,3,0],pat:3}},
-  {t:'Until I Found You', a:'Stephen Sanchez', m:{root:62,mode:'maj',bpm:68,prog:[0,2,3,4],pat:2}},
-  {t:'When God Made You', a:'Newsong', m:{root:65,mode:'maj',bpm:72,prog:[3,0,4,5],pat:1}},
-  {t:'The Blessing (Live)', a:'Elevation Worship, Kari Jobe, Cody Carnes', m:{root:64,mode:'maj',bpm:74,prog:[0,4,5,3],pat:3}},
-  {t:'Breathe Again', a:'December Avenue', m:{root:66,mode:'min',bpm:78,prog:[0,5,2,6],pat:0}},
-  {t:'Sa \u2019Yo', a:'Musikatha', m:{root:62,mode:'maj',bpm:76,prog:[5,3,0,4],pat:1}, bonus:true}
+  {t:'golden hour', a:'JVKE', src:'https://p.scdn.co/mp3-preview/bcc17f30841d6fbf3cd7954c3e3cf669f11b6a21'},
+  {t:'Look After You', a:'The Fray', src:'https://p.scdn.co/mp3-preview/74dca102d659f4c73988b7ad189182bda3a87d1e'},
+  {t:'Best Part', a:'Daniel Caesar, H.E.R.', src:'https://p.scdn.co/mp3-preview/5ad5b06f6c8673b36162c2576868d70d4c381b20'},
+  {t:'Beyond', a:'Leon Bridges', src:'https://p.scdn.co/mp3-preview/eea58a85171bbfd67b0a8ab4b736e67ee69b489e'},
+  {t:'Coastline', a:'Hollow Coves', src:'https://p.scdn.co/mp3-preview/f7c248cfa7afa729dac6ac128765c261b76a7560'},
+  {t:'From Eden', a:'Hozier', src:'https://p.scdn.co/mp3-preview/c0f9f75dbaaedf6f494b8661e53829353ceef25a'},
+  {t:'Sweet Disposition', a:'The Temper Trap', src:'https://p.scdn.co/mp3-preview/594ee6f2f81fbb098092ada8775c0247d059f459'},
+  {t:'Landslide', a:'Fleetwood Mac', src:'https://p.scdn.co/mp3-preview/c56024c487393715da130f026ba98a4a529a46e0'},
+  {t:'Until I Found You', a:'Stephen Sanchez', src:'https://p.scdn.co/mp3-preview/f813247a989bb9e3c008b573d52a61f39a3e8823'},
+  {t:'When God Made You', a:'Newsong', src:'https://p.scdn.co/mp3-preview/14a4a2f45d335d1dd7209f7c76b3d293fb9a408e'},
+  {t:'The Blessing (Live)', a:'Elevation Worship, Kari Jobe, Cody Carnes', src:'https://p.scdn.co/mp3-preview/5c7c1a36c11856e1109fb3b4fa1fb1684d843056'},
+  {t:'Breathe Again', a:'December Avenue', src:'https://p.scdn.co/mp3-preview/b19056721618eba377f1d06b3bb537d4f063df69'},
+  {t:'Sa \u2019Yo', a:'Musikatha', src:'https://p.scdn.co/mp3-preview/ff54635a891e5c1074935ae35e83e2b435a78a4c', bonus:true}
 ];
-var DURATION = 30;
 
 /* ---------- helpers ---------- */
 function $(id){return document.getElementById(id)}
@@ -490,129 +489,73 @@ function renderTracks(){
   });
 }
 
-/* ---------- generative acoustic preview (Web Audio) ---------- */
-var MODES={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10]};
-var PATS=[[0,1,2,3,2,1,2,1],[0,2,1,2,3,2,1,2],[0,1,2,1,3,1,2,1],[0,2,3,2,1,2,3,2]];
-function mtof(n){return 440*Math.pow(2,(n-69)/12)}
-function rng(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-function buildEvents(m,seed){
-  var sc=MODES[m.mode], rand=rng(seed*7919+13), beat=60/m.bpm, bar=beat*4, ev=[];
-  function deg(d){var o=Math.floor(d/7),i=((d%7)+7)%7;return m.root+o*12+sc[i]}
-  var pent=m.mode==='maj'?[0,1,2,4,5]:[0,2,3,4,6];
-  var bars=Math.ceil((DURATION+bar)/bar);
-  for(var b=0;b<bars;b++){
-    var d=m.prog[b%m.prog.length], t0=b*bar;
-    var tones=[deg(d)+12,deg(d+2)+12,deg(d+4)+12,deg(d+7)+12];
-    ev.push({k:'pad',t:t0,dur:bar+beat,f:[deg(d),deg(d+2),deg(d+4)].map(mtof)});
-    ev.push({k:'bass',t:t0,dur:beat*2.4,f:mtof(deg(d)-12),v:.5});
-    ev.push({k:'bass',t:t0+beat*2.5,dur:beat*1.4,f:mtof(deg(d+4)-12),v:.28});
-    var pat=PATS[m.pat%PATS.length];
-    for(var i=0;i<8;i++){
-      var tt=t0+i*beat/2+(rand()-.5)*0.012;
-      ev.push({k:'pluck',t:tt,dur:beat*1.9,f:mtof(tones[pat[i]]),v:(i%4===0?.34:.2)+rand()*.05});
-    }
-    for(var j=0;j<2;j++){
-      if(b>0 && rand()<.65){
-        var md=deg(d+pent[Math.floor(rand()*pent.length)])+24;
-        ev.push({k:'pluck',t:t0+j*2*beat+(rand()<.4?beat/2:0),dur:beat*2.6,f:mtof(md),v:.2,bright:1});
-      }
-    }
-  }
-  return ev.filter(function(e){return e.t<DURATION});
-}
+/* ---------- Spotify preview clips ---------- */
+function volCurve(v){ return Math.pow(Math.max(0,Math.min(1,v)),1.5); }
 var Engine=(function(){
-  var ctx=null, vol=null, makeup=null, comp=null, run=null, eventsCache={};
-  var MAKEUP=3.2;
-  var pos=0, startedAt=0, playing=false, volume=0.9;
+  var el=null, volume=0.9, playing=false, wantIdx=-1, metaIdx=-1, hold=false;
   function ensure(){
-    if(!ctx){
-      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
-      ctx=new AC(); vol=ctx.createGain(); vol.gain.value=volCurve(volume);
-      makeup=ctx.createGain(); makeup.gain.value=MAKEUP;
-      comp=ctx.createDynamicsCompressor(); comp.threshold.value=-16; comp.knee.value=10; comp.ratio.value=6; comp.attack.value=.004; comp.release.value=.25;
-      vol.connect(makeup); makeup.connect(comp); comp.connect(ctx.destination);
-      ctx.onstatechange=function(){ if(Engine.onState) Engine.onState(ctx.state); };
-    }
+    if(el) return true;
+    if(typeof Audio==='undefined') return false;
+    el=new Audio();
+    el.id='clip';
+    el.preload='auto';
+    el.setAttribute('playsinline','');
+    el.style.cssText='position:absolute;width:0;height:0;opacity:0;pointer-events:none';
+    el.volume=volCurve(volume);
+    document.body.appendChild(el);
+    el.addEventListener('loadedmetadata',function(){
+      metaIdx=wantIdx;
+      if(Engine.onDuration) Engine.onDuration();
+    });
+    el.addEventListener('ended',function(){
+      playing=false;
+      if(Engine.onEnded) Engine.onEnded();
+    });
+    el.addEventListener('error',function(){
+      playing=false;
+      if(Engine.onError) Engine.onError();
+    });
     return true;
   }
-  function volCurve(v){ return Math.pow(v,1.5); }
-  function voicePluck(out,t,e){
-    var f=e.f, dur=e.dur, g=ctx.createGain(), lp=ctx.createBiquadFilter();
-    lp.type='lowpass'; lp.Q.value=.4;
-    lp.frequency.setValueAtTime(Math.min(f*(e.bright?9:6),6000),t);
-    lp.frequency.exponentialRampToValueAtTime(Math.max(f*1.6,500),t+dur*.8);
-    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(e.v,t+.006);
-    g.gain.exponentialRampToValueAtTime(e.v*.35,t+.18); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    [[1,'triangle',1],[2,'sine',.32],[3,'sine',.12],[4.01,'sine',.05]].forEach(function(p){
-      var o=ctx.createOscillator(), og=ctx.createGain(); o.type=p[1]; o.frequency.value=f*p[0]; og.gain.value=p[2];
-      o.connect(og); og.connect(lp); o.start(t); o.stop(t+dur+.05);
-    });
-    lp.connect(g); g.connect(out);
-  }
-  function voiceBass(out,t,e){
-    var o=ctx.createOscillator(), o2=ctx.createOscillator(), g=ctx.createGain();
-    o.type='sine'; o2.type='triangle'; o.frequency.value=e.f; o2.frequency.value=e.f*2;
-    var g2=ctx.createGain(); g2.gain.value=.15; o2.connect(g2); g2.connect(g); o.connect(g);
-    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(e.v*.8,t+.03); g.gain.exponentialRampToValueAtTime(.0001,t+e.dur);
-    g.connect(out); o.start(t); o2.start(t); o.stop(t+e.dur+.05); o2.stop(t+e.dur+.05);
-  }
-  function voicePad(out,t,e){
-    var g=ctx.createGain(), lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1400;
-    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.05,t+.5); g.gain.setValueAtTime(.05,t+e.dur-.7); g.gain.linearRampToValueAtTime(.0001,t+e.dur);
-    e.f.forEach(function(f,i){
-      var o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f; o.detune.value=(i-1)*4; o.connect(lp); o.start(t); o.stop(t+e.dur+.05);
-    });
-    lp.connect(g); g.connect(out);
-  }
-  function start(idx,from){
-    stopNodes();
-    var tr=TRACKS[idx];
-    if(!eventsCache[idx]) eventsCache[idx]=buildEvents(tr.m,idx+1);
-    var master=ctx.createGain(); master.connect(vol);
-    var dry=ctx.createGain(); dry.connect(master);
-    var dl=ctx.createDelay(1); dl.delayTime.value=.27; var fb=ctx.createGain(); fb.gain.value=.34;
-    var wl=ctx.createBiquadFilter(); wl.type='lowpass'; wl.frequency.value=2600; var wet=ctx.createGain(); wet.gain.value=.3;
-    dry.connect(dl); dl.connect(wl); wl.connect(fb); fb.connect(dl); wl.connect(wet); wet.connect(master);
-    var now=ctx.currentTime+.06;
-    master.gain.setValueAtTime(.0001,now); master.gain.linearRampToValueAtTime(1,now+.04);
-    var endAt=now+(DURATION-from);
-    master.gain.setValueAtTime(1,Math.max(now+.05,endAt-1.2)); master.gain.linearRampToValueAtTime(.0001,endAt);
-    eventsCache[idx].forEach(function(e){
-      var t=now+(e.t-from);
-      if(e.t+(e.k==='pad'?e.dur:0)<from) return;
-      if(t<now){ if(e.k==='pad'&&e.t+e.dur>from){ var ee={k:'pad',t:0,dur:e.dur-(from-e.t),f:e.f}; voicePad(dry,now,ee)} return; }
-      if(e.k==='pluck') voicePluck(dry,t,e); else if(e.k==='bass') voiceBass(dry,t,e); else voicePad(dry,t,e);
-    });
-    run={master:master,dry:dry};
-    pos=from; startedAt=now; playing=true;
-  }
-  function stopNodes(){
-    if(run){ try{var m=run.master; m.gain.cancelScheduledValues(ctx.currentTime); m.gain.setValueAtTime(m.gain.value,ctx.currentTime); m.gain.linearRampToValueAtTime(.0001,ctx.currentTime+.05); var r=run; setTimeout(function(){try{r.master.disconnect()}catch(e){}},90);}catch(e){} run=null; }
+  function load(idx, from){
+    if(wantIdx!==idx){
+      wantIdx=idx; metaIdx=-1;
+      el.src=TRACKS[idx].src;
+    }
+    if(from>0.05){
+      var apply=function(){ try{ el.currentTime=from; }catch(e){} };
+      if(el.readyState>=1) apply();
+      else el.addEventListener('loadedmetadata', apply, {once:true});
+    }
   }
   return {
-    // Must be called synchronously from a user gesture: it creates and resumes the context there.
-    // Resolves true once the context is running and the track is scheduled, false if audio is blocked.
-    play:function(idx,from,valid){
+    // play() calls audio.play() in the same turn as the tap.
+    play:function(idx, from, valid){
       if(!ensure()) return Promise.resolve('unsupported');
-      var go=function(){ if(valid&&!valid()) return true; start(idx,from||0); return true; };
-      if(ctx.state==='running') return Promise.resolve(go());
-      var rp; try{ rp=ctx.resume(); }catch(e){ rp=Promise.resolve(); }
-      return Promise.race([Promise.resolve(rp).catch(function(){}), new Promise(function(r){setTimeout(r,1500)})])
-        .then(function(){ return ctx.state==='running' ? go() : false; });
+      hold=false;
+      load(idx, from||0);
+      el.volume=volCurve(volume);
+      var pr; try{ pr=el.play(); }catch(e){ return Promise.resolve(false); }
+      return Promise.resolve(pr).then(function(){
+        if(valid&&!valid()){ hold=true; try{el.pause()}catch(e){} return true; }
+        playing=!el.paused;
+        return playing?true:false;
+      }, function(){ playing=false; return false; });
     },
-    unlock:function(){
-      if(!ensure()) return;
-      if(ctx.state!=='running'){ try{ctx.resume()}catch(e){} }
-      try{ var b=ctx.createBuffer(1,1,22050), s=ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }catch(e){}
+    pause:function(){ if(!el||!playing) return; hold=true; playing=false; try{el.pause()}catch(e){} },
+    stop:function(){ hold=true; playing=false; if(!el) return; try{el.pause(); el.currentTime=0;}catch(e){} },
+    position:function(){ return el?el.currentTime||0:0; },
+    duration:function(){
+      if(el && metaIdx===wantIdx && isFinite(el.duration) && el.duration>0.4) return el.duration;
+      return 30;
     },
-    state:function(){ return ctx?ctx.state:'none'; },
-    onState:null,
-    pause:function(){ if(!playing) return; pos=this.position(); playing=false; stopNodes(); },
-    stop:function(){ playing=false; pos=0; if(ctx) stopNodes(); },
-    position:function(){ if(!playing) return pos; return Math.min(DURATION,pos+Math.max(0,ctx.currentTime-startedAt)); },
-    isPlaying:function(){return playing},
-    setPos:function(p){pos=p},
-    setVolume:function(v){ volume=v; if(vol) vol.gain.setTargetAtTime(volCurve(v),ctx.currentTime,.02); }
+    isPlaying:function(){return playing && el && !el.paused;},
+    setPos:function(p){ if(el){ try{el.currentTime=p}catch(e){} } },
+    setVolume:function(v){ volume=v; if(el) el.volume=volCurve(volume); },
+    holding:function(){return hold;},
+    onDuration:null,
+    onEnded:null,
+    onError:null
   };
 })();
 
@@ -676,13 +619,15 @@ function syncPreviewNote(){
     noteToken++;
   }
 }
+function clipLen(){ return Engine.duration(); }
+function paintClock(p){
+  var d=clipLen(), s=$('seek');
+  s.max=String(d);
+  if(!seeking){ s.value=String(Math.min(p,d)); setBar(s,Math.min(p,d),d); $('tNow').textContent=fmt(Math.min(p,d)); }
+  $('tEnd').textContent=fmt(d);
+}
 function tick(){
-  var p=Engine.position();
-  if(!seeking){ $('seek').value=p; setBar($('seek'),p,DURATION); $('tNow').textContent=fmt(p); }
-  if(status==='playing' && p>=DURATION-0.02){
-    if(current<TRACKS.length-1){ current++; status='idle'; updateTrackUI(); startCurrent(0); } else { doStop(); }
-    return;
-  }
+  paintClock(Engine.position());
   if(status==='playing') raf=requestAnimationFrame(tick);
 }
 var playToken=0;
@@ -715,14 +660,17 @@ function startCurrent(from){
     hideAudioHint(); status='playing'; updateTrackUI(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); mediaMeta();
   });
 }
-Engine.onState=function(st){
-  if(st!=='running' && status==='playing'){
-    playToken++; Engine.pause(); status='paused'; cancelAnimationFrame(raf); updateTrackUI();
-    showAudioHint('Sound was interrupted. Tap Play to continue.');
-  }
+Engine.onDuration=function(){ paintClock(Engine.position()); };
+Engine.onEnded=function(){
+  if(status!=='playing') return;
+  if(current<TRACKS.length-1){ current++; status='idle'; updateTrackUI(); startCurrent(0); }
+  else doStop();
 };
-document.addEventListener('visibilitychange',function(){ if(!document.hidden && status==='paused' && Engine.state()==='interrupted') Engine.unlock(); });
-['touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function f(){ Engine.unlock(); document.removeEventListener(ev,f,true) },true); });
+Engine.onError=function(){
+  if(Engine.holding()) return;
+  playToken++; status='idle'; silentAudioOff(); cancelAnimationFrame(raf); updateTrackUI();
+  showAudioHint('This preview did not load. Check your connection and tap Play again.');
+};
 function selectAndPlay(i){
   if(i===current && status==='playing'){ doPause(); return; }
   if(i===current && status==='paused'){ doPlay(); return; }
@@ -730,19 +678,19 @@ function selectAndPlay(i){
 }
 function doPlay(){
   if(status==='playing') return;
-  var from=status==='paused'?Engine.position():0; if(from>=DURATION-.1) from=0;
+  var from=status==='paused'?Engine.position():0; if(from>=clipLen()-.15) from=0;
   startCurrent(from);
 }
 function doPause(){ if(status!=='playing') return; playToken++; Engine.pause(); silentAudioOff(); status='paused'; cancelAnimationFrame(raf); updateTrackUI(); }
-function doStop(){ playToken++; Engine.stop(); silentAudioOff(); hideAudioHint(); status='idle'; cancelAnimationFrame(raf); $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00'; updateTrackUI(); }
+function doStop(){ playToken++; Engine.stop(); silentAudioOff(); hideAudioHint(); status='idle'; cancelAnimationFrame(raf); seeking=false; paintClock(0); updateTrackUI(); }
 function go(delta){
   var wasPlaying=status==='playing';
   current=(current+delta+TRACKS.length)%TRACKS.length;
-  playToken++; Engine.stop(); status='idle'; $('seek').value=0; setBar($('seek'),0,DURATION); $('tNow').textContent='0:00';
+  playToken++; Engine.stop(); status='idle'; seeking=false; paintClock(0);
   if(wasPlaying) startCurrent(0); else { updateTrackUI(); mediaMeta(); }
 }
 var seeking=false;
-$('seek').addEventListener('input',function(){seeking=true;var v=+this.value;setBar(this,v,DURATION);$('tNow').textContent=fmt(v)});
+$('seek').addEventListener('input',function(){seeking=true;var v=+this.value;setBar(this,v,clipLen());$('tNow').textContent=fmt(v)});
 $('seek').addEventListener('change',function(){
   var v=+this.value; seeking=false;
   if(status==='playing') startCurrent(v); else { Engine.setPos(v); if(status==='idle'&&v>0){status='paused'; updateTrackUI();} }
@@ -760,7 +708,7 @@ document.addEventListener('keydown',function(e){
 function mediaMeta(){
   if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined') return;
   var tr=TRACKS[current];
-  navigator.mediaSession.metadata=new MediaMetadata({title:tr.t,artist:tr.a,album:'Warm acoustic preview',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
+  navigator.mediaSession.metadata=new MediaMetadata({title:tr.t,artist:tr.a,album:'Spotify preview',artwork:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]});
   navigator.mediaSession.setActionHandler('play',doPlay);navigator.mediaSession.setActionHandler('pause',doPause);
   navigator.mediaSession.setActionHandler('previoustrack',function(){go(-1)});navigator.mediaSession.setActionHandler('nexttrack',function(){go(1)});
 }
@@ -863,7 +811,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !baked
 /* ---------- init ---------- */
 if(IS_IOS) $('iosNote').hidden=false;
 renderTracks(); applyConfig(); syncOnline(); updateTrackUI();
-setBar($('seek'),0,DURATION); setBar($('vol'),0.9,1);
+paintClock(0); setBar($('vol'),0.9,1);
 })();
 </script>
 </body>
