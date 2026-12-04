@@ -26,11 +26,12 @@
 :root{
   --bg:#f7f3ec; --sheet:#f1ede6; --card:#faf7f2; --ink:#2a2723; --muted:#6e665d; --soft:#8b8277;
   --line:#e4ddd2; --accent:#b8693f; --accent-d:#9f5732; --chip:#ece6dc;
+  --player-h:96px;
   --serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --player-h:96px;
 }
+body.note-open{--player-h:220px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;
@@ -153,7 +154,17 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
 .dlg .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
 .sharebox{background:#fff;border:1px solid #d9d0c2;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--muted);max-height:96px;overflow:auto;margin-bottom:12px}
 .linkbtn{background:none;border:0;color:var(--soft);font-size:12.5px;text-decoration:underline;padding:6px 2px}
-.audio-hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;box-shadow:0 10px 30px rgba(40,25,10,.3)}
+.audio-hint{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;box-shadow:0 10px 30px rgba(40,25,10,.3);z-index:2}
+.song-note{background:var(--card);border:1px solid transparent;border-radius:16px;color:var(--ink)}
+.song-note .kicker{font-family:var(--mono);font-style:normal;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+.song-note .msg{font-family:var(--serif);font-style:italic;font-weight:500;font-size:18px;line-height:1.45;margin:0;color:#3b3631}
+.player-note{max-width:760px;margin:0 auto;max-height:0;opacity:0;overflow:hidden;padding:0 18px;transform:translateY(8px);transition:opacity .7s ease,transform .7s ease,max-height .7s ease,padding .7s ease,margin .7s ease,border-color .7s ease}
+.player-note.show{max-height:280px;opacity:1;transform:none;padding:14px 18px 16px;margin:0 auto 12px;border-color:var(--line)}
+.track .song-note{grid-column:1 / -1;max-height:0;opacity:0;overflow:hidden;padding:0 16px;margin:0;transform:translateY(6px);transition:opacity .7s ease,transform .7s ease,max-height .7s ease,padding .7s ease,margin .7s ease,border-color .7s ease}
+.track.noted .song-note{max-height:320px;opacity:1;transform:none;padding:12px 16px 14px;margin:2px 0 8px;border-color:var(--line)}
+.msg-fields{margin:4px 0 8px}
+.msg-fields .field textarea{min-height:64px}
+.msg-fields .count{display:block;margin-top:4px;font-family:var(--mono);font-style:normal;font-size:11px;letter-spacing:.04em;color:var(--soft);text-align:right}
 .toast{position:fixed;left:50%;bottom:calc(var(--player-h) + 24px);transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
 .toast.show{opacity:1;transform:translateX(-50%)}
 
@@ -175,6 +186,7 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
 }
 @media (max-width:640px){
   :root{--player-h:150px}
+  body.note-open{--player-h:300px}
   .player{padding:12px 14px calc(10px + env(safe-area-inset-bottom))}
   .player-in{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"badge info" "ctrl ctrl" "bar bar";gap:8px 12px}
   .ctrl{justify-content:space-between}
@@ -185,7 +197,10 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
   .install{flex-wrap:wrap}
 }
 @media (max-width:380px){ .mode{display:none} .top-actions{width:100%;justify-content:space-between} }
-@media (prefers-reduced-motion:reduce){.is-playing .vinyl svg{animation:none}}
+@media (prefers-reduced-motion:reduce){
+  .is-playing .vinyl svg{animation:none}
+  .player-note,.track .song-note{transition:none}
+}
 </style>
 </head>
 <body>
@@ -247,6 +262,10 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
 
 <footer class="player" id="player" aria-label="Preview player">
   <div class="audio-hint" id="audioHint" role="alert" hidden></div>
+  <div class="song-note player-note" id="playerNote" aria-live="polite">
+    <p class="kicker">A note for this song</p>
+    <p class="msg" id="playerNoteText"></p>
+  </div>
   <div class="player-in">
     <div class="badge"><span id="pBadge">01</span></div>
     <div class="info">
@@ -279,6 +298,8 @@ dialog::backdrop{background:rgba(42,39,35,.45)}
       <label class="field"><span>Title</span><input id="fTitle" maxlength="90" autocomplete="off"></label>
       <label class="field"><span>Subtitle</span><textarea id="fSub" maxlength="400" style="min-height:76px"></textarea></label>
       <label class="field"><span>Personal note</span><textarea id="fNote" maxlength="1200"></textarea></label>
+      <p class="kicker" style="font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:8px 0 10px">A note for each song</p>
+      <div class="msg-fields" id="fMsgs"></div>
       <label class="field"><span>Spotify playlist link</span><input id="fLink" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></label>
       <div class="err" id="fErr" role="alert"></div>
       <div class="actions">
@@ -314,7 +335,22 @@ var DEFAULT_CONFIG = {
   title: 'Back to What\u2019s Real',
   subtitle: 'For the love that found its way back\u2014older, steadier, and rooted in grace. Warm R&B, soul, indie, and worship tracks built for quiet clarity, faithful devotion, and staying put without the noise.',
   note: 'I\u2019ve been thinking a lot about how grateful I am for where we\u2019ve landed\u2014older, clearer, and grounded in what actually matters. Put together a few songs that sound like us now\u2014no noise, no guard up, just real and steady.',
-  link: 'https://open.spotify.com/playlist/5DJ9M0tiPyrPMhZyCEWW5w'
+  link: 'https://open.spotify.com/playlist/5DJ9M0tiPyrPMhZyCEWW5w',
+  messages: [
+    'Olivia, with you time seems to slow. You are the light in the room, and I want to stay in that quiet glow.',
+    'You feel like home. When the world starts spinning, you steady it, and I still want to look after you.',
+    'If life is a movie, you are the best part. Ordinary days only feel right with you in them.',
+    'I do not want to rush this. What I feel for you goes past the moment. You are more than enough, and beyond.',
+    'I picture a wide, quiet place with you, just the two of us, where the hours loosen and we can breathe.',
+    'There is something precious here, even where it is complicated. I would come a long way just to be near you.',
+    'This song is a young, reckless feeling. Ours is steadier now, and I still want to stay right here with you.',
+    'Growing older can feel like standing under snow, afraid it will give way. I am braver now, and I choose you.',
+    'This one is about finding someone again after fear got in the way. I choose you, Olivia, and I want to hold on.',
+    'I look at you and feel quiet gratitude. It seems God knew the grace I would need when He formed you.',
+    'My prayer is that God would watch over you, Olivia, and hold you in peace through the hard days and the glad ones.',
+    'With you I can breathe again. You feel like sunrise after a long night, and like home for my soul.',
+    'Sa\u2019Yo is to God alone: the glory, and my life as the offering. I want my love for you to stay true under that.'
+  ]
 };
 var FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#f1ebe0"/><circle cx="32" cy="32" r="27" fill="#2a2723"/><circle cx="32" cy="32" r="9" fill="#b8693f"/><circle cx="32" cy="32" r="2" fill="#f1ebe0"/></svg>';
 
@@ -349,10 +385,29 @@ function parsePlaylistId(link){
   var m=link.match(/^spotify:playlist:([A-Za-z0-9]{10,40})$/)||link.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?playlist\/([A-Za-z0-9]{10,40})(?:[?\/#].*)?$/i);
   return m?m[1]:null;
 }
+var MSG_MAX=200;
+function sanitizeMessages(c){
+  var src=c && Array.isArray(c.messages)?c.messages:null;
+  var out=[], i, s;
+  for(i=0;i<TRACKS.length;i++){
+    if(src && typeof src[i]==='string') s=src[i].replace(/\s+/g,' ').trim().slice(0,MSG_MAX);
+    else s=DEFAULT_CONFIG.messages[i]||'';
+    out.push(s);
+  }
+  return out;
+}
+function songMsg(i){
+  var arr=state&&state.messages;
+  return (arr && typeof arr[i]==='string')?arr[i].trim():'';
+}
 function sanitize(c){
   var o={}, k;
-  for(k in DEFAULT_CONFIG){ o[k]=(c && typeof c[k]==='string' && c[k].trim())?c[k].slice(0,1200):DEFAULT_CONFIG[k]; }
+  for(k in DEFAULT_CONFIG){
+    if(k==='messages') continue;
+    o[k]=(c && typeof c[k]==='string' && c[k].trim())?c[k].slice(0,1200):DEFAULT_CONFIG[k];
+  }
   if(!parsePlaylistId(o.link)) o.link=DEFAULT_CONFIG.link;
+  o.messages=sanitizeMessages(c);
   return o;
 }
 function decodeHash(){
@@ -424,7 +479,11 @@ function renderTracks(){
     var a=document.createElement('div'); a.className='a'; a.textContent=tr.a;
     mid.appendChild(t); mid.appendChild(a);
     var go=document.createElement('div'); go.className='go'; go.innerHTML=ICON_PLAY;
-    li.appendChild(n); li.appendChild(mid); li.appendChild(go);
+    var note=document.createElement('div'); note.className='song-note';
+    var kicker=document.createElement('p'); kicker.className='kicker'; kicker.textContent='A note for this song';
+    var msg=document.createElement('p'); msg.className='msg'; msg.textContent=songMsg(i);
+    note.appendChild(kicker); note.appendChild(msg);
+    li.appendChild(n); li.appendChild(mid); li.appendChild(go); li.appendChild(note);
     li.addEventListener('click',function(){selectAndPlay(i)});
     li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();selectAndPlay(i)}});
     ol.appendChild(li);
@@ -575,12 +634,53 @@ function updateTrackUI(){
   }
   $('bPause').disabled=status!=='playing'; $('bStop').disabled=status==='idle';
   document.body.classList.toggle('is-playing',status==='playing');
+  syncPreviewNote();
+}
+var noteShownFor=-1, noteToken=0, noteCloseUntil=0;
+function syncPreviewNote(){
+  var on=status==='playing'||status==='paused';
+  var card=$('playerNote');
+  var msg=on?songMsg(current):'';
+  var rows=document.querySelectorAll('.track');
+  var now=Date.now();
+  for(var i=0;i<rows.length;i++){
+    var mine=on && +rows[i].dataset.i===current && !!songMsg(current);
+    rows[i].classList.toggle('noted', mine);
+    var line=rows[i].querySelector('.song-note .msg');
+    if(line) line.textContent=songMsg(+rows[i].dataset.i);
+  }
+  if(on && msg){
+    if(noteShownFor!==current){
+      var wait=(card.classList.contains('show')||now<noteCloseUntil)?700:40;
+      if(card.classList.contains('show')) noteCloseUntil=now+700;
+      card.classList.remove('show');
+      for(i=0;i<rows.length;i++) rows[i].classList.remove('noted');
+      var token=++noteToken, idx=current, text=msg;
+      setTimeout(function(){
+        if(token!==noteToken) return;
+        if(!(status==='playing'||status==='paused')||current!==idx) return;
+        $('playerNoteText').textContent=text;
+        card.classList.add('show');
+        var live=document.querySelectorAll('.track');
+        for(var j=0;j<live.length;j++) live[j].classList.toggle('noted', +live[j].dataset.i===idx);
+        noteShownFor=idx;
+        document.body.classList.add('note-open');
+      }, wait);
+    }
+  } else if(card.classList.contains('show')||noteShownFor!==-1){
+    if(card.classList.contains('show')) noteCloseUntil=now+700;
+    card.classList.remove('show');
+    for(i=0;i<rows.length;i++) rows[i].classList.remove('noted');
+    document.body.classList.remove('note-open');
+    noteShownFor=-1;
+    noteToken++;
+  }
 }
 function tick(){
   var p=Engine.position();
   if(!seeking){ $('seek').value=p; setBar($('seek'),p,DURATION); $('tNow').textContent=fmt(p); }
   if(status==='playing' && p>=DURATION-0.02){
-    if(current<TRACKS.length-1){ current++; startCurrent(0); } else { doStop(); }
+    if(current<TRACKS.length-1){ current++; status='idle'; updateTrackUI(); startCurrent(0); } else { doStop(); }
     return;
   }
   if(status==='playing') raf=requestAnimationFrame(tick);
@@ -667,12 +767,30 @@ function mediaMeta(){
 
 /* ---------- sender: customize, share, download ---------- */
 function shareUrl(cfg){ return location.href.split('#')[0].split('?')[0]+'#c='+b64e(JSON.stringify(cfg)); }
-function fillForm(c){ $('fName').value=c.name;$('fTitle').value=c.title;$('fSub').value=c.subtitle;$('fNote').value=c.note;$('fLink').value=c.link;$('fErr').textContent='' }
+function renderMsgFields(msgs){
+  var box=$('fMsgs'); if(!box) return;
+  box.innerHTML='';
+  TRACKS.forEach(function(tr,i){
+    var lab=document.createElement('label'); lab.className='field';
+    var span=document.createElement('span');
+    span.textContent=(tr.bonus?'Bonus · ':'')+tr.t+' · '+tr.a;
+    var ta=document.createElement('textarea');
+    ta.maxLength=MSG_MAX; ta.dataset.i=String(i); ta.value=(msgs&&msgs[i])||'';
+    var count=document.createElement('em'); count.className='count';
+    function upd(){ count.textContent=ta.value.length+' / '+MSG_MAX; }
+    ta.addEventListener('input',upd); upd();
+    lab.appendChild(span); lab.appendChild(ta); lab.appendChild(count);
+    box.appendChild(lab);
+  });
+}
+function fillForm(c){ $('fName').value=c.name;$('fTitle').value=c.title;$('fSub').value=c.subtitle;$('fNote').value=c.note;$('fLink').value=c.link;$('fErr').textContent=''; renderMsgFields(c.messages); }
 function showForm(){ $('dlgForm').hidden=false; $('dlgShare').hidden=true }
 function readForm(){
   var link=$('fLink').value.trim();
   if(!parsePlaylistId(link)){ $('fErr').textContent='That doesn\u2019t look like a Spotify playlist link (open.spotify.com/playlist/\u2026).'; return null }
-  return sanitize({name:$('fName').value,title:$('fTitle').value,subtitle:$('fSub').value,note:$('fNote').value,link:link});
+  var messages=[];
+  document.querySelectorAll('#fMsgs textarea').forEach(function(ta){ messages[+ta.dataset.i]=ta.value; });
+  return sanitize({name:$('fName').value,title:$('fTitle').value,subtitle:$('fSub').value,note:$('fNote').value,link:link,messages:messages});
 }
 function downloadHtml(){
   var clone=document.documentElement.cloneNode(true);
@@ -703,7 +821,7 @@ if(mode==='sender'){
   $('fReset').addEventListener('click',function(){fillForm(DEFAULT_CONFIG)});
   $('fSave').addEventListener('click',function(){
     var c=readForm(); if(!c) return;
-    state=c; ls('sbc.config',JSON.stringify(c)); applyConfig();
+    state=c; ls('sbc.config',JSON.stringify(c)); applyConfig(); noteShownFor=-1; renderTracks(); updateTrackUI();
     var u=shareUrl(c); $('shareUrl').textContent=u; $('sOpen').href=u;
     $('dlgForm').hidden=true; $('dlgShare').hidden=false;
   });
